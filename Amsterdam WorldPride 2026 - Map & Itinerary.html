@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amsterdam WorldPride 2026 — Plan & Map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{--navy:#1F3A5F;--pink:#C2185B;--gold:#B8860B;--bg:#f4f1ec}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--bg);color:#222;height:100vh;overflow:hidden}
+  .wrap{display:flex;height:100vh}
+  .sidebar{width:430px;min-width:430px;background:#fff;height:100vh;overflow-y:auto;box-shadow:2px 0 14px rgba(0,0,0,.09);z-index:500;scroll-behavior:smooth}
+  .header{background:var(--navy);color:#fff;padding:18px 20px;position:sticky;top:0;z-index:10}
+  .header h1{font-size:19px;font-weight:800;letter-spacing:.3px}
+  .header .sub{font-size:12.5px;opacity:.85;margin-top:3px}
+  .header .rainbow{height:4px;border-radius:2px;margin-top:10px;background:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#004dff,#750787)}
+  .days{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px;background:#fafafa;border-bottom:1px solid #eee;position:sticky;top:74px;z-index:9}
+  .daybtn{flex:1 1 auto;border:none;border-radius:8px;padding:8px 6px;font-size:11.5px;font-weight:700;cursor:pointer;color:#fff;opacity:.5;transition:.15s;text-align:center;line-height:1.15}
+  .daybtn small{display:block;font-size:9px;font-weight:600;opacity:.9;margin-top:1px}
+  .daybtn.active{opacity:1;transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+  .ovbtn{background:#37474f}
+  .allbtn{background:#607d8b}
+  .panel{padding:8px 18px 60px}
+  .daytitle{font-size:19px;font-weight:800;color:var(--navy);margin:14px 0 2px}
+  .daydate{font-size:12.5px;color:var(--pink);font-weight:700;margin-bottom:10px}
+  .intro{font-size:13px;line-height:1.5;color:#444;margin-bottom:14px;padding:11px 13px;background:#f8f6f2;border-radius:9px}
+  .subhead{font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#999;margin:16px 0 6px;display:flex;align-items:center;gap:6px}
+  .subhead::after{content:"";flex:1;height:1px;background:#eee}
+  .stop{display:flex;gap:11px;padding:9px 0;border-bottom:1px solid #f2f2f2;cursor:pointer;transition:.12s}
+  .stop:hover{background:#fbf7f9;margin:0 -10px;padding-left:10px;padding-right:10px;border-radius:6px;border-color:transparent}
+  .pin{width:26px;height:26px;min-width:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .pin.home{border-radius:7px}
+  .pin.star{box-shadow:0 0 0 2px #ffd54f,0 1px 4px rgba(0,0,0,.3)}
+  .stop .name{font-size:13.5px;font-weight:700;color:#1a1a1a}
+  .stop .desc{font-size:12px;color:#666;margin-top:2px;line-height:1.38}
+  .stop .tag{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:4px;margin-top:4px}
+  .callout{margin:14px 0;padding:12px 14px 12px 15px;border-radius:9px;font-size:12.5px;line-height:1.5}
+  .callout .ct{font-weight:800;font-size:13px;margin-bottom:5px;display:block}
+  .callout.pink{background:#fce4ec;border-left:5px solid var(--pink)}
+  .callout.pink .ct{color:var(--pink)}
+  .callout.gold{background:#fff8e1;border-left:5px solid var(--gold)}
+  .callout.gold .ct{color:#9a6f00}
+  .callout.navy{background:#e8f0fe;border-left:5px solid var(--navy)}
+  .callout.navy .ct{color:var(--navy)}
+  .tips li{font-size:12.5px;line-height:1.5;margin:8px 0 8px 2px;list-style:none;padding-left:20px;position:relative}
+  .tips li::before{content:"→";position:absolute;left:0;color:var(--pink);font-weight:800}
+  .note{font-size:11px;color:#999;padding:14px 2px 0;line-height:1.5;border-top:1px solid #eee;margin-top:16px}
+  .glance{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:12px}
+  .glance td{padding:7px 8px;border-bottom:1px solid #eee;vertical-align:top}
+  .glance .gd{font-weight:800;color:var(--navy);white-space:nowrap}
+  .glance tr.hl td{background:#fce4ec}
+  #map{flex:1;height:100vh}
+  .leaflet-popup-content{font-family:-apple-system,Arial,sans-serif;margin:10px 12px}
+  .pp-name{font-weight:800;font-size:13.5px;color:var(--navy)}
+  .pp-desc{font-size:12px;color:#555;margin-top:3px;line-height:1.4}
+  .pp-day{font-size:10.5px;font-weight:700;margin-top:5px}
+  @media(max-width:860px){.wrap{flex-direction:column}.sidebar{width:100%;min-width:0;height:52vh}.days{top:74px}#map{height:48vh;flex:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="sidebar">
+    <div class="header">
+      <h1>Amsterdam · WorldPride 2026</h1>
+      <div class="sub">Jul 30 – Aug 5 · Hotel The Dam, Damrak 31 · 🏳️‍🌈</div>
+      <div class="rainbow"></div>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="panel" id="panel"></div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script>
+const DAYS = [
+  { key:"d1", label:"Thu 30", date:"Thursday, July 30", theme:"Arrival & Easing In", color:"#3b7dd8",
+    intro:"You land at Schiphol at 7:35 AM. Take the train to Centraal (17 min), then a 6-min walk down Damrak to the hotel. Don't nap more than an hour — pushing through day one is the fastest way to beat jet lag.",
+    stops:[
+      {n:"S",name:"Centraal Station",lat:52.3791,lng:4.9003,part:"arrive",desc:"Arrive from Schiphol (17-min train). 6-min walk down Damrak to hotel."},
+      {n:"H",name:"Hotel The Dam (Damrak 31)",lat:52.3743,lng:4.8951,part:"arrive",desc:"Drop bags. Resist the long nap!",home:true},
+      {n:1,name:"The Nine Streets",lat:52.3690,lng:4.8850,part:"day",desc:"Prettiest canal-belt intro: indie shops & coffee."},
+      {n:2,name:"Lunchroom Downtown",lat:52.3661,lng:4.8918,part:"day",desc:"1970s first gay spot on Reguliersdwarsstraat. Terrace lunch + people-watch.",gay:true},
+      {n:3,name:"Canal cruise (Damrak docks)",lat:52.3758,lng:4.8962,part:"day",desc:"Orient from the water — small electric boat, not the big glass tourist ones."},
+      {n:4,name:"PRIK",lat:52.3745,lng:4.8895,part:"night",desc:"Pink cocktail bar, best terrace, prosecco on tap. Gentle first-night drink.",gay:true},
+      {n:5,name:"Jordaan (dinner)",lat:52.3745,lng:4.8810,part:"night",desc:"Quiet, gorgeous neighborhood for dinner."},
+      {n:6,name:"Café 't Mandje",lat:52.3735,lng:4.9003,part:"night",desc:"Oldest queer bar (1927), opened by lesbian Bet van Beeren. Living history.",gay:true},
+    ],
+    callouts:[{type:"navy",title:"🛌 Real talk",body:"You'll be jet-lagged and Fri/Sat are marathons. Be in bed by midnight tonight and bank the energy."}]},
+
+  { key:"d2", label:"Fri 31", date:"Friday, July 31", theme:"Pride Opens — Street Parties", color:"#8e44ad",
+    intro:"Ignition day. The free street parties officially begin, and the marquee opening circuit party — Rapido & FunHouse at Melkweg — is tonight.",
+    stops:[
+      {n:"H",name:"Hotel The Dam (Damrak 31)",lat:52.3743,lng:4.8951,part:"day",desc:"Sleep in. Hydrate. Big night ahead.",home:true},
+      {n:1,name:"PAMELA (brunch)",lat:52.3638,lng:4.8709,part:"day",desc:"Boozy Oud-West brunch by day → sweaty basement dancefloor by night.",gay:true},
+      {n:2,name:"Vondelpark",lat:52.3580,lng:4.8686,part:"day",desc:"Lie in the sun. Save your legs for tonight."},
+      {n:3,name:"Reguliersdwarsstraat party",lat:52.3662,lng:4.8905,part:"night",desc:"Heart of the free street party — the whole gay strip becomes one party.",gay:true},
+      {n:4,name:"Rembrandtplein",lat:52.3663,lng:4.8960,part:"night",desc:"Big stages, performances, food stalls, mixed crowd."},
+      {n:5,name:"Zeedijk",lat:52.3735,lng:4.9000,part:"night",desc:"Historic & characterful; 't Mandje spills onto the street."},
+      {n:6,name:"Amstel bars (54 / Montmartre)",lat:52.3667,lng:4.8975,part:"night",desc:"Warm, older, local sing-along crowd. Genuinely charming, un-touristy."},
+      {n:7,name:"Melkweg — Rapido & FunHouse",lat:52.3645,lng:4.8815,part:"night",desc:"The iconic opening night. Two rooms, international DJs, drag.",gay:true,star:true},
+    ],
+    callouts:[{type:"pink",title:"🎟 Book this now",body:"<b>Rapido &amp; FunHouse — WorldPride Opening</b> at Melkweg (Lijnbaansgracht 234a). The marquee gay circuit brand's opening event sells out well in advance. Buy tickets the moment you finalize the trip. Prefer looser + free? Stay in the street parties."}]},
+
+  { key:"d3", label:"Sat 1", date:"Saturday, August 1", theme:"★ THE CANAL PARADE ★", color:"#C2185B",
+    intro:"The single biggest day in Amsterdam's year — ~80 decorated boats sail the canals with tens of thousands lining the water. The only Pride parade in the world held on boats.",
+    stops:[
+      {n:"H",name:"Hotel The Dam (Damrak 31)",lat:52.3743,lng:4.8951,part:"day",desc:"Coffee + pastry to-go. Claim your canal spot by 10:45.",home:true},
+      {n:1,name:"Amstel view (Halvemaansbrug)",lat:52.3667,lng:4.8975,part:"day",desc:"★ Best spot: wide sightlines + party vibe. Beats the mobbed Prinsengracht.",star:true},
+      {n:2,name:"Prinsengracht / Reguliersgracht",lat:52.3635,lng:4.8920,part:"day",desc:"Classic corner (packed 5-deep). New 2026: 9,000-seat stadium sails-through."},
+      {n:3,name:"Reguliersdwarsstraat party",lat:52.3662,lng:4.8905,part:"day",desc:"Flow here after the boats — best free party of the whole year.",gay:true},
+      {n:4,name:"Dam Square party",lat:52.37307,lng:4.89246,part:"day",desc:"Main-stage street party, 2 min from your hotel. Disco-nap after."},
+      {n:5,name:"FunHouse XL — WestWeelde (Westerunie)",lat:52.3865,lng:4.8715,part:"night",desc:"★ PLAN A — the main party of the week. WorldPride Saturday Edition, 4 rooms, 22:00–07:00. Tickets sell out early.",gay:true,star:true},
+      {n:6,name:"Club NYX — backup if sold out",lat:52.3660,lng:4.8912,part:"night",desc:"★ PLAN B — flagship city-center club, open till 09:00 (Aug 1 is the first Sat of month = its late night).",gay:true,star:true},
+      {n:7,name:"Club Church / Eagle — alt",lat:52.3630,lng:4.8880,part:"night",desc:"Harder/kink or leather alternative, both very late. Or just stay in the free street parties.",gay:true},
+    ],
+    callouts:[
+      {type:"pink",title:"🎟 Saturday night — Plan A + backup",body:"<b>Plan A: FunHouse XL — The WorldPride Saturday Edition</b> at WestWeelde (Westerunie, in the Westergas complex), 22:00–07:00, four rooms + outdoor chill. This is the flagship party of the entire week — if you can still grab a ticket (weekend combo or single), it's the one. <b>Backup if it's sold out:</b> Club NYX in the center runs till 09:00 (Aug 1 being the first Saturday of the month is exactly why), and the free Reguliersdwarsstraat + Dam street parties go all evening. There's no bad Saturday night here."},
+      {type:"gold",title:"📍 Where to actually stand (parade)",body:"Parade starts ~12:00 from Oosterdok → down the Amstel → onto Prinsengracht → finishes near Westerdok. Everyone crowds the Prinsengracht. <b>Better:</b> the bend of the Amstel near Halvemaansbrug (wider views, party atmosphere). Arrive by 10:30–11:00 for a canal-edge railing spot."},
+      {type:"navy",title:"🎒 Parade-day kit",body:"Water, sunscreen, cash, portable charger. Wear something you don't mind getting beer + confetti on. You'll be outside for hours."}]},
+
+  { key:"d4", label:"Sun 2", date:"Sunday, August 2", theme:"Recover & Go Local", color:"#e67e22",
+    intro:"After two hard nights, Sunday is for slowing down — and for the one experience most tourists never find.",
+    stops:[
+      {n:"H",name:"Hotel The Dam (Damrak 31)",lat:52.3743,lng:4.8951,part:"day",desc:"Slow start.",home:true},
+      {n:1,name:"Long brunch (canal belt)",lat:52.3670,lng:4.8890,part:"day",desc:"Soft and slow. Rehydrate."},
+      {n:2,name:"Vondelpark Rose Garden",lat:52.3576,lng:4.8710,part:"day",desc:"Low-key gay meeting spot on summer afternoons. Lovely stroll regardless."},
+      {n:3,name:"Stedelijk Museum",lat:52.3579,lng:4.8797,part:"day",desc:"Modern & contemporary art, quieter than the big two. Strong queer-adjacent programming."},
+      {n:4,name:"De Trut",lat:52.3660,lng:4.8720,part:"night",desc:"★ THE local secret. Sundays only. Cash, NO phones. Arrive before 23:00.",gay:true,star:true},
+    ],
+    callouts:[{type:"pink",title:"🔑 De Trut — the one local secret",body:"A legendary queer party in a former squat's basement (Bilderdijkstraat 165), volunteer-run since the '80s; proceeds fund LGBTQ+ projects worldwide. <b>Rules are serious:</b> cash only (beer ~€2), strictly no phones/cameras, and it's a queer space. Doors ~23:00, fills fast with a line down the block. <b>Get there by ~22:45.</b> During WorldPride it'll be extra busy — if the line's impossible, the Reguliersdwarsstraat bars still hum on a Pride Sunday."}]},
+
+  { key:"d5", label:"Mon 3", date:"Monday, August 3", theme:"Culture & Queer History", color:"#16a085",
+    intro:"A proper culture day as the big crowds thin. Mon nights are quiet in the bar scene (many venues shut Mon–Wed), so go deep on history and do an earlier night.",
+    stops:[
+      {n:"H",name:"Hotel The Dam (Damrak 31)",lat:52.3743,lng:4.8951,part:"day",desc:"Culture day.",home:true},
+      {n:1,name:"Anne Frank House",lat:52.3752,lng:4.8840,part:"day",desc:"Book online ahead (online-only, sells out weeks out). Go early.",star:true},
+      {n:2,name:"Homomonument",lat:52.3745,lng:4.8836,part:"day",desc:"World's first LGBTQ+ persecution memorial (1987), beside Westerkerk.",gay:true},
+      {n:3,name:"Pink Point",lat:52.3744,lng:4.8838,part:"day",desc:"LGBTQ+ info & souvenir kiosk right by the Homomonument.",gay:true},
+      {n:4,name:"IHLIA LGBT Heritage (OBA)",lat:52.3760,lng:4.9075,part:"day",desc:"Open queer-history archive in the beautiful OBA library.",gay:true},
+      {n:5,name:"Rijksmuseum",lat:52.3600,lng:4.8852,part:"day",desc:"Night Watch, Gallery of Honour, 800 years of Dutch art. Book 2–3 days ahead."},
+      {n:6,name:"Amstel 54 / Café Montmartre",lat:52.3666,lng:4.8966,part:"night",desc:"Warm Dutch sing-along bars — the most 'Dutch' gay bars in town.",gay:true},
+      {n:7,name:"The Cuckoo's Nest",lat:52.3760,lng:4.8945,part:"night",desc:"Cruisy classic, famous darkroom, open daily to 01:00. Optional late one.",gay:true},
+    ],
+    callouts:[{type:"navy",title:"🖼 Booking note",body:"Anne Frank House + Van Gogh Museum are online-only and sell out weeks ahead — worse during WorldPride. Lock them in the day you confirm the trip. Rijksmuseum: 2–3 days ahead is fine."}]},
+
+  { key:"d6", label:"Tue 4", date:"Tuesday, August 4", theme:"Day Trip + WorldPride Village", color:"#c0392b",
+    intro:"Your last full day. Escape the city by day, then return for the opening of the free WorldPride Village at Museumplein.",
+    stops:[
+      {n:"H",name:"Hotel The Dam (Damrak 31)",lat:52.3743,lng:4.8951,part:"day",desc:"Last full day.",home:true},
+      {n:1,name:"Centraal Station",lat:52.3791,lng:4.9003,part:"day",desc:"Train out for your day trip."},
+      {n:2,name:"Zaanse Schans (day trip)",lat:52.4744,lng:4.8163,part:"day",desc:"Working windmills, wooden houses, cheese & clogs. ~35 min by train. Go early. (Or Haarlem, 15 min.)"},
+      {n:3,name:"WorldPride Village — Museumplein",lat:52.3577,lng:4.8852,part:"night",desc:"Free open-air hub; stages, food, Opening Concert on the 4th. Relaxed final evening.",gay:true,star:true},
+      {n:4,name:"PRIK (farewell drink)",lat:52.3745,lng:4.8895,part:"night",desc:"End where you started. Pack tonight — early start tomorrow.",gay:true},
+    ],
+    callouts:[{type:"navy",title:"⛵ Alt idea",body:"Rather stay in town? Rent a small electric boat (no license needed for low-power sloops) and drive the canals yourself — the best way to see Amsterdam."}]},
+
+  { key:"d7", label:"Wed 5", date:"Wednesday, August 5", theme:"Departure", color:"#7f8c8d",
+    intro:"Flight departs Schiphol at 10:10 AM (Delta DL 47 → JFK). You're a 6-min walk from Centraal, which makes the dawn transfer easy.",
+    stops:[
+      {n:"H",name:"Hotel The Dam (Damrak 31)",lat:52.3743,lng:4.8951,part:"day",desc:"Leave by ~7:00–7:15 AM to clear check-in comfortably.",home:true},
+      {n:1,name:"Centraal Station",lat:52.3791,lng:4.9003,part:"day",desc:"Train to Schiphol (~17 min; runs less often early)."},
+      {n:2,name:"Schiphol Airport",lat:52.3105,lng:4.7683,part:"day",desc:"Flight 10:10 AM — Delta DL 47 → JFK."},
+    ],
+    callouts:[{type:"navy",title:"✈️ Tip",body:"Pre-book a taxi if you'd rather not haul luggage on the train at dawn — but the train is quick and drops right at the terminal."}]},
+];
+
+const map = L.map('map',{zoomControl:true}).setView([52.368,4.892],14);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+  attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:19}).addTo(map);
+let layer = L.layerGroup().addTo(map);
+
+function pinHtml(stop,color){
+  const shape = stop.home ? 'border-radius:7px;' : 'border-radius:50%;';
+  const ring = stop.star ? 'box-shadow:0 0 0 3px #ffd54f,0 2px 6px rgba(0,0,0,.4);' : 'box-shadow:0 2px 5px rgba(0,0,0,.35);';
+  return `<div style="width:28px;height:28px;background:${color};color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;${shape}${ring}border:2px solid #fff">${stop.n}</div>`;
+}
+function render(dayKeys){
+  layer.clearLayers(); const bounds=[];
+  dayKeys.forEach(key=>{
+    const day=DAYS.find(d=>d.key===key); const pts=[];
+    day.stops.forEach(stop=>{
+      const icon=L.divIcon({html:pinHtml(stop,day.color),className:'',iconSize:[28,28],iconAnchor:[14,14]});
+      const gayTag=stop.gay?`<span class="pp-day" style="color:${day.color}">🏳️‍🌈 LGBTQ+ spot</span>`:'';
+      L.marker([stop.lat,stop.lng],{icon}).bindPopup(
+        `<div class="pp-name">${stop.n==='H'?'🏠 ':''}${stop.name}</div><div class="pp-desc">${stop.desc}</div><div class="pp-day" style="color:${day.color}">${day.label} · ${day.theme}</div>${gayTag}`,
+        {maxWidth:230}).addTo(layer);
+      pts.push([stop.lat,stop.lng]); bounds.push([stop.lat,stop.lng]);
+    });
+    if(dayKeys.length===1) L.polyline(pts,{color:day.color,weight:3,opacity:.55,dashArray:'6,8'}).addTo(layer);
+  });
+  if(bounds.length) map.fitBounds(bounds,{padding:[50,50],maxZoom:15});
+}
+const PARTLBL={arrive:"✈️ Getting in",day:"☀️ Daytime",night:"🌙 Night"};
+function buildPanel(day){
+  const p=document.getElementById('panel');
+  let html=`<div class="daytitle">${day.label==='Sat 1'?'★ ':''}${day.theme}</div><div class="daydate">${day.date}</div>`;
+  html+=`<div class="intro">${day.intro}</div>`;
+  let lastPart=null;
+  day.stops.forEach(stop=>{
+    if(stop.part!==lastPart){ html+=`<div class="subhead">${PARTLBL[stop.part]||''}</div>`; lastPart=stop.part; }
+    const tag = stop.gay?`<span class="tag" style="background:#fce4ec;color:#C2185B">🏳️‍🌈 LGBTQ+</span>`
+      :(stop.star?`<span class="tag" style="background:#fff8e1;color:#B8860B">★ book / don't miss</span>`
+      :((stop.n==='S'||stop.n==='H')?`<span class="tag" style="background:#eef2f7;color:#1F3A5F">${stop.n==='H'?'🏠 home base':'transit'}</span>`:''));
+    html+=`<div class="stop" data-lat="${stop.lat}" data-lng="${stop.lng}">
+      <div class="pin ${stop.home?'home':''} ${stop.star?'star':''}" style="background:${day.color}">${stop.n}</div>
+      <div><div class="name">${stop.name}</div><div class="desc">${stop.desc}</div>${tag}</div></div>`;
+  });
+  (day.callouts||[]).forEach(c=>{ html+=`<div class="callout ${c.type}"><span class="ct">${c.title}</span>${c.body}</div>`; });
+  html+=`<div class="note">Pins are numbered in visiting order (🏠 = your hotel, S/✈️ = transit). Dashed line = suggested route. Tap any stop to fly to it on the map. Zaanse Schans &amp; Schiphol are reached by train.</div>`;
+  p.innerHTML=html; p.scrollTop=0; document.querySelector('.sidebar').scrollTop=document.querySelector('.header').offsetHeight;
+  p.querySelectorAll('.stop').forEach(el=>{ el.onclick=()=>{
+    map.flyTo([+el.dataset.lat,+el.dataset.lng],16,{duration:.6});
+    layer.eachLayer(l=>{ if(l.getLatLng&&Math.abs(l.getLatLng().lat-+el.dataset.lat)<1e-5&&Math.abs(l.getLatLng().lng-+el.dataset.lng)<1e-5) l.openPopup(); }); }; });
+}
+function buildOverview(){
+  const p=document.getElementById('panel');
+  const glance=[
+    ["Thu 30","Arrival — canal wander, Jordaan dinner, drink at PRIK",false],
+    ["Fri 31","Pride opens — street parties → Rapido & FunHouse at Melkweg",false],
+    ["Sat 1","★ CANAL PARADE → street parties → FunHouse XL (or Club NYX backup)",true],
+    ["Sun 2","Recover, Vondelpark, then De Trut (the local secret)",false],
+    ["Mon 3","Anne Frank House, Homomonument, Rijksmuseum",false],
+    ["Tue 4","Zaanse Schans by day; WorldPride Village by night",false],
+    ["Wed 5","Depart — flight 10:10 AM",false]];
+  let html=`<div class="daytitle">The Week at a Glance</div><div class="daydate">Jul 30 – Aug 5, 2026 · Hotel The Dam, Damrak 31</div>`;
+  html+=`<div class="callout pink"><span class="ct">⭐ Why your timing is exceptional</span>You're in Amsterdam for the single best week of the decade to be here as a gay traveler. WorldPride 2026 (Jul 25–Aug 8) is the world's largest LGBTQ+ celebration, in Amsterdam for the first time. Your dates capture the two biggest days — the street-party build-up Fri Jul 31 and the legendary <b>Canal Parade Sat Aug 1</b> — plus the quieter, local days after. Go hard on parade weekend, then shift to deeper queer Amsterdam.</div>`;
+  html+=`<table class="glance">`+glance.map(([d,t,hl])=>`<tr class="${hl?'hl':''}"><td class="gd">${d}</td><td>${t}</td></tr>`).join('')+`</table>`;
+  html+=`<div class="subhead">📌 Book the moment you confirm</div><ul class="tips">
+    <li><b>Rapido / FunHouse opening</b> at Melkweg (Fri 31) — sells out weeks ahead.</li>
+    <li><b>Anne Frank House</b> + <b>Van Gogh Museum</b> — online-only, sell out weeks ahead.</li>
+    <li>Optional <b>grandstand seat</b> for the Canal Parade stadium over the Prinsengracht.</li></ul>`;
+  html+=`<div class="subhead">🧭 Practical intel</div><ul class="tips">
+    <li><b>Carry cash</b> — De Trut and some older bars are cash-only.</li>
+    <li><b>Transit</b> — tap a contactless card on trams/metro; the center is very walkable and you're 6 min from Centraal.</li>
+    <li><b>Weekly rhythm</b> — many venues shut Mon–Wed, which is why culture + the day trip fall then.</li>
+    <li><b>Pace &amp; safety</b> — Amsterdam is very safe for gay travelers, but Pride means crowds + pickpockets. Hydrate, mind your phone, plan your late-night route home.</li>
+    <li><b>Weather</b> — early Aug ~22–24°C but rain is possible; pack a light layer + compact umbrella.</li>
+    <li><b>Visa</b> — once you book accommodation, add the hotel to field 31 of your Schengen form.</li></ul>`;
+  html+=`<div class="callout navy"><span class="ct">Have the best week 🌈</span>You picked the perfect dates. Pick any day above to see its route, stops, and details on the map.</div>`;
+  p.innerHTML=html; p.scrollTop=0;
+}
+
+const daysDiv=document.getElementById('days');
+const ov=document.createElement('button');
+ov.className='daybtn ovbtn active'; ov.innerHTML='Overview<small>the week</small>';
+ov.onclick=()=>{ setActive(ov); layer.clearLayers(); render(DAYS.map(d=>d.key)); buildOverview(); };
+daysDiv.appendChild(ov);
+DAYS.forEach(d=>{
+  const b=document.createElement('button');
+  b.className='daybtn'; b.style.background=d.color;
+  b.innerHTML=`${d.label}<small>${d.theme.replace(/★/g,'').trim().split(' ').slice(0,2).join(' ')}</small>`;
+  b.onclick=()=>{ setActive(b); render([d.key]); buildPanel(d); };
+  daysDiv.appendChild(b);
+});
+function setActive(btn){ document.querySelectorAll('.daybtn').forEach(x=>x.classList.remove('active')); btn.classList.add('active'); }
+
+// init on Overview
+render(DAYS.map(d=>d.key)); buildOverview();
+</script>
+</body>
+</html>
